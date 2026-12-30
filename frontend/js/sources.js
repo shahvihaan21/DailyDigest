@@ -1,34 +1,31 @@
-import { api } from "./api.js";
-import { escapeHtml, formatArticleDate } from "./utils.js";
+import { api } from "./api.js?v=7";
+import { escapeHtml, formatArticleDate } from "./utils.js?v=7";
 
 export async function renderSourcesView(container, state, callbacks) {
   container.innerHTML = `
-    <section class="view-header">
+    <header class="masthead">
       <div>
-        <h1 class="editorial-heading view-title">Manage Sources</h1>
-        <p class="view-subtitle">All publications are pre-verified for connectivity. Toggle feeds on or off, test endpoints, or add your own.</p>
+        <h1 class="editorial-heading masthead-title">Sources</h1>
+        <p class="masthead-subtitle">Every publication listed here is verified. Enable or pause feeds, test endpoints, or add new ones.</p>
       </div>
-      <div class="controls-right">
-        <button type="button" class="btn btn-primary" id="add-source-btn">Add Source</button>
+      <div class="masthead-controls">
+        <button type="button" class="btn btn-primary btn-sm" id="add-source-btn">Add source</button>
       </div>
+    </header>
+
+    <section class="summary-bar" id="sources-stats-strip">
+      <div class="summary-metric"><span class="summary-metric-label">Verified</span><span class="summary-metric-value" id="stat-total">—</span></div>
+      <div class="summary-metric"><span class="summary-metric-label">Active</span><span class="summary-metric-value" id="stat-active">—</span></div>
+      <div class="summary-metric"><span class="summary-metric-label">Paused</span><span class="summary-metric-value" id="stat-disabled">—</span></div>
     </section>
 
-    <section class="stats-strip" id="sources-stats-strip">
-      <div class="stat-card"><span class="stat-label">Verified Sources</span><span class="stat-value" id="stat-total">—</span></div>
-      <div class="stat-card"><span class="stat-label">Active in Feed</span><span class="stat-value" id="stat-active">—</span></div>
-      <div class="stat-card"><span class="stat-label">Ready (Paused)</span><span class="stat-value" id="stat-disabled">—</span></div>
-    </section>
-
-    <section class="controls-bar">
-      <div class="filter-pills">
-        <button type="button" class="pill-btn ${state.sourcesStatusFilter === "all" ? "active" : ""}" data-src-status="all">All</button>
-        <button type="button" class="pill-btn ${state.sourcesStatusFilter === "active" ? "active" : ""}" data-src-status="active">Active</button>
-        <button type="button" class="pill-btn ${state.sourcesStatusFilter === "disabled" ? "active" : ""}" data-src-status="disabled">Paused</button>
-      </div>
-
-      <div class="controls-right">
-        <select id="sources-cat-select" class="select-input select-input--sm" aria-label="Filter sources by category">
-          <option value="all">All categories</option>
+    <section class="tab-strip">
+      <button type="button" class="tab-link ${state.sourcesStatusFilter === "all" ? "active" : ""}" data-src-status="all">All</button>
+      <button type="button" class="tab-link ${state.sourcesStatusFilter === "active" ? "active" : ""}" data-src-status="active">Active</button>
+      <button type="button" class="tab-link ${state.sourcesStatusFilter === "disabled" ? "active" : ""}" data-src-status="disabled">Paused</button>
+      <div style="margin-left:auto;">
+        <select id="sources-cat-select" class="select-input select-input--quiet" aria-label="Filter sources by category">
+          <option value="all">All sections</option>
           ${state.categories
             .map(
               (c) =>
@@ -40,7 +37,7 @@ export async function renderSourcesView(container, state, callbacks) {
     </section>
 
     <div id="sources-list-region">
-      <div class="loading-state"><p>Loading source registry...</p></div>
+      <div class="loading-state"><p>Loading sources...</p></div>
     </div>
   `;
 
@@ -85,35 +82,35 @@ export async function renderSourcesView(container, state, callbacks) {
       if (!sources.length) {
         region.innerHTML = `
           <div class="empty-state">
-            <h3>No sources match these filters</h3>
-            <p>Adjust your filters or add a new RSS/Atom source.</p>
+            <h3>No sources match this filter</h3>
+            <p>Change your section filter or add a new RSS or Atom feed.</p>
           </div>
         `;
         return;
       }
 
       region.innerHTML = `
-        <div class="sources-list">
+        <div class="editorial-stream">
           ${sources
             .map((src) => {
               const statusClass = `status-${escapeHtml(src.status)}`;
               const statusLabel = src.status === "disabled" ? "paused" : src.status;
               const lastRefresh = src.last_successful_fetch_at
-                ? formatArticleDate(src.last_successful_fetch_at, "both")
-                : "Ready to sync";
+                ? formatArticleDate(src.last_successful_fetch_at, "relative")
+                : "Not fetched yet";
               return `
                 <div class="source-row" data-source-id="${escapeHtml(src.id)}">
                   <div class="source-row-main">
                     <div class="source-row-title-line">
                       <span class="source-row-name">${escapeHtml(src.name)}</span>
                       <span class="status-pill ${statusClass}">${escapeHtml(statusLabel)}</span>
-                      <span class="category-tag">${escapeHtml(src.category_name)}</span>
+                      <span class="story-category-label">${escapeHtml(src.category_name)}</span>
                     </div>
                     <div class="source-row-meta">
-                      <span>Articles: <strong>${src.article_count}</strong></span>
-                      <span>Last fetch: ${escapeHtml(lastRefresh)}</span>
-                      <span>Format: ${escapeHtml((src.feed_type || "rss").toUpperCase())}</span>
-                      ${src.country ? `<span>Region: ${escapeHtml(src.country)}</span>` : ""}
+                      <span>${src.article_count} articles</span>
+                      <span>Synced ${escapeHtml(lastRefresh)}</span>
+                      <span>${escapeHtml((src.feed_type || "rss").toUpperCase())}</span>
+                      ${src.country ? `<span>${escapeHtml(src.country)}</span>` : ""}
                     </div>
                     <div class="source-row-url">${escapeHtml(src.feed_url)}</div>
                     ${src.last_error ? `<div class="source-row-error">${escapeHtml(src.last_error)}</div>` : ""}
@@ -169,7 +166,7 @@ export async function renderSourcesView(container, state, callbacks) {
           try {
             await api.updateSource(sid, { enabled: nextEnabled });
             if (nextEnabled) {
-              callbacks.onBanner("Source enabled. Collecting latest articles...", "success");
+              callbacks.onBanner("Source enabled. Collecting latest stories...", "success");
               await api.triggerRefresh(sid);
             } else {
               callbacks.onBanner("Source paused.", "success");
@@ -178,7 +175,7 @@ export async function renderSourcesView(container, state, callbacks) {
             await loadSources();
           } catch (err) {
             input.checked = !nextEnabled;
-            callbacks.onBanner(err.message || "Could not update source state.", "error");
+            callbacks.onBanner(err.message || "Could not update source.", "error");
             input.disabled = false;
           }
         });
@@ -199,13 +196,13 @@ export async function renderSourcesView(container, state, callbacks) {
           const sid = btn.dataset.deleteSource;
           const target = sources.find((s) => s.id === sid);
           if (!target) return;
-          if (!window.confirm(`Delete source "${target.name}"? Saved articles remain preserved.`)) {
+          if (!window.confirm(`Delete "${target.name}"? Saved articles remain preserved.`)) {
             return;
           }
           btn.disabled = true;
           try {
             await api.deleteSource(sid);
-            callbacks.onBanner(`Deleted source "${target.name}".`, "success");
+            callbacks.onBanner(`Deleted "${target.name}".`, "success");
             await callbacks.onSourcesChanged();
             await loadSources();
           } catch (err) {
@@ -217,7 +214,7 @@ export async function renderSourcesView(container, state, callbacks) {
     } catch (err) {
       region.innerHTML = `
         <div class="error-state">
-          <h3>Failed to load sources</h3>
+          <h3>Could not load sources</h3>
           <p>${escapeHtml(err.message)}</p>
         </div>
       `;

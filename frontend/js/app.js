@@ -1,9 +1,9 @@
-import { api } from "./api.js?v=6";
-import { renderFeedView } from "./articles.js?v=6";
-import { renderSavedView } from "./bookmarks.js?v=6";
-import { renderSettingsView } from "./settings.js?v=6";
-import { renderSourcesView } from "./sources.js?v=6";
-import { formatCurrentHeaderDate, getDisplayName, getInitial } from "./utils.js?v=6";
+import { api } from "./api.js?v=7";
+import { renderFeedView } from "./articles.js?v=7";
+import { renderSavedView } from "./bookmarks.js?v=7";
+import { renderSettingsView } from "./settings.js?v=7";
+import { renderSourcesView } from "./sources.js?v=7";
+import { formatCurrentHeaderDate, getDisplayName, getInitial } from "./utils.js?v=7";
 
 const state = {
   currentView: "home", // home | category | saved | sources | settings
@@ -102,13 +102,13 @@ async function refreshStatsChrome() {
     el.navSavedCount.textContent = String(stats.total_saved);
     el.panelSavedCount.textContent = String(stats.total_saved);
 
-    const statusLabel = `${stats.active_sources} active feed${stats.active_sources === 1 ? "" : "s"}`;
+    const statusLabel = `${stats.active_sources} active publication${stats.active_sources === 1 ? "" : "s"}`;
     const syncText = stats.last_refresh_at
-      ? `Last sync: ${new Date(stats.last_refresh_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+      ? `Synced ${new Date(stats.last_refresh_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
       : "Ready to sync";
 
     el.sidebarHealthSummary.innerHTML = `
-      <span class="status-pill status-active">${statusLabel}</span>
+      <span class="muted-caption">${statusLabel}</span>
       <span class="muted-caption">${syncText}</span>
     `;
   } catch {

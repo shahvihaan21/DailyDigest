@@ -1,23 +1,23 @@
-import { api } from "./api.js";
+import { api } from "./api.js?v=7";
 import {
   escapeHtml,
   formatArticleDate,
   getPublisherMonogram,
   safeExternalUrl,
   saveIconSvg,
-} from "./utils.js";
+} from "./utils.js?v=7";
 
 export async function renderSavedView(container, state, callbacks) {
   container.innerHTML = `
-    <section class="view-header">
+    <header class="masthead">
       <div>
-        <h1 class="editorial-heading view-title">Saved Articles</h1>
-        <p class="view-subtitle">Bookmarked articles remain preserved here even after leaving live publisher feeds.</p>
+        <h1 class="editorial-heading masthead-title">Saved Articles</h1>
+        <p class="masthead-subtitle">Stories you saved remain preserved here even after leaving live feeds.</p>
       </div>
-      <div class="controls-right">
-        <span class="muted-caption" id="saved-count-label">Loading...</span>
+      <div class="masthead-controls">
+        <span class="muted-caption" id="saved-count-label"></span>
       </div>
-    </section>
+    </header>
 
     <div id="saved-list-region">
       <div class="loading-state"><p>Loading saved articles...</p></div>
@@ -36,8 +36,8 @@ export async function renderSavedView(container, state, callbacks) {
         region.innerHTML = `
           <div class="empty-state">
             <h3>No saved articles yet</h3>
-            <p>Use the Save button on any article card to preserve it for later reading.</p>
-            <button type="button" class="btn btn-secondary" id="saved-go-home">Browse Digest</button>
+            <p>Select Save on any story in your briefing to keep it here for later reading.</p>
+            <button type="button" class="btn btn-secondary" id="saved-go-home">Return to Home</button>
           </div>
         `;
         region.querySelector("#saved-go-home").addEventListener("click", () => callbacks.onNavigate("home"));
@@ -48,30 +48,28 @@ export async function renderSavedView(container, state, callbacks) {
       const relAttr = targetAttr === "_blank" ? 'rel="noopener noreferrer"' : "";
 
       region.innerHTML = `
-        <div class="articles-stream">
+        <div class="editorial-stream">
           ${items
             .map((item) => {
               const safeUrl = escapeHtml(safeExternalUrl(item.original_url));
               const bodyText = state.settings.excerpt_style === "full" ? item.description : item.excerpt;
               const pubDate = formatArticleDate(item.published_at || item.saved_at, state.settings.date_format);
               return `
-                <article class="article-card" data-bookmark-id="${item.id}">
-                  <div>
-                    <div class="article-meta-top">
-                      <span class="publisher-chip">
-                        <span class="publisher-monogram">${escapeHtml(getPublisherMonogram(item.publisher_name))}</span>
-                        <span class="publisher-name">${escapeHtml(item.publisher_name)}</span>
-                      </span>
-                      <span class="category-tag">${escapeHtml(item.category_name)}</span>
-                    </div>
-                    <h3 class="article-headline" style="margin-top:10px;">
-                      <a href="${safeUrl}" target="${targetAttr}" ${relAttr}>${escapeHtml(item.title)}</a>
-                    </h3>
-                    ${bodyText ? `<p class="article-excerpt" style="margin-top:8px;">${escapeHtml(bodyText)}</p>` : ""}
+                <article class="story-row" data-bookmark-id="${item.id}">
+                  <div class="story-meta">
+                    <span class="publisher-chip">
+                      <span class="publisher-monogram">${escapeHtml(getPublisherMonogram(item.publisher_name))}</span>
+                      <span class="publisher-name">${escapeHtml(item.publisher_name)}</span>
+                    </span>
+                    <span class="story-category-label">${escapeHtml(item.category_name)}</span>
                   </div>
-                  <div class="article-footer">
-                    <div class="article-footer-left">
-                      <span class="article-date">${escapeHtml(pubDate)}</span>
+                  <h2 class="story-headline">
+                    <a href="${safeUrl}" target="${targetAttr}" ${relAttr}>${escapeHtml(item.title)}</a>
+                  </h2>
+                  ${bodyText ? `<p class="story-excerpt">${escapeHtml(bodyText)}</p>` : ""}
+                  <div class="story-footer">
+                    <div class="story-footer-left">
+                      <span class="story-date">${escapeHtml(pubDate)}</span>
                       <a class="read-original-link" href="${safeUrl}" target="${targetAttr}" ${relAttr}>Read original article</a>
                     </div>
                     <button type="button" class="save-btn saved" data-remove-bookmark="${item.id}">
@@ -95,13 +93,13 @@ export async function renderSavedView(container, state, callbacks) {
             await callbacks.onBookmarkChanged();
             await loadSavedItems();
           } catch (err) {
-            callbacks.onBanner(err.message || "Failed to remove saved article.", "error");
+            callbacks.onBanner(err.message || "Could not remove saved article.", "error");
             btn.disabled = false;
           }
         });
       });
     } catch (err) {
-      countLabel.textContent = "Error";
+      countLabel.textContent = "";
       region.innerHTML = `
         <div class="error-state">
           <h3>Could not load saved articles</h3>
