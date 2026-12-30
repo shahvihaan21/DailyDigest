@@ -127,7 +127,7 @@
   gap: 16px;
   height: 60px;
   padding: 0 40px;
-  background: rgba(15, 32, 39, 0.86);
+  background: rgba(25, 22, 19, 0.90);
   border-bottom: 1px solid var(--rule-faint);
   backdrop-filter: blur(10px);
 }
