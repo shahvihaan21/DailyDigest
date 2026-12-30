@@ -25,7 +25,7 @@
 
 .btn-primary {
   background: var(--amber-brand);
-  color: #0b1418;
+  color: var(--espresso-ink);
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -186,7 +186,7 @@
 /* Inputs & Understated Filters */
 .text-input,
 .select-input {
-  background: rgba(11, 23, 29, 0.7);
+  background: var(--espresso-deep);
   border: 1px solid var(--rule-soft);
   border-radius: var(--radius-sm);
   padding: 8px 11px;
@@ -254,7 +254,7 @@
 }
 
 .story-row:hover {
-  background: rgba(44, 83, 100, 0.12);
+  background: rgba(185, 149, 93, 0.045);
   margin: 0 -14px;
   padding: 22px 14px;
   border-radius: var(--radius-sm);
@@ -459,7 +459,7 @@
 
 .toggle-switch input:checked + .toggle-track::after {
   transform: translateX(18px);
-  background: #0b1418;
+  background: var(--espresso-ink);
 }
 
 .toggle-switch input:disabled + .toggle-track {
@@ -798,7 +798,7 @@
   position: fixed;
   inset: 0;
   z-index: 100;
-  background: radial-gradient(circle at 50% 48%, rgba(15, 32, 39, 0.92) 0%, rgba(10, 18, 22, 0.96) 75%);
+  background: radial-gradient(circle at 50% 48%, rgba(29, 26, 23, 0.94) 0%, rgba(20, 18, 16, 0.98) 75%);
   backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
