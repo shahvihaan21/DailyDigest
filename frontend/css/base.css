@@ -1,117 +1,63 @@
 :root {
-  /* Daily Digest — Espresso & Brass editorial palette */
-  --espresso-ink: #191613;
-  --espresso-deep: #211B16;
-  --espresso-surface: #2B241D;
-  --espresso-raised: #342B23;
-  --rail-surface: #17130F;
-
-  /* Reading palette */
-  --paper-mist: #F2EDE5;
-  --slate-copy: #B9ADA0;
-  --slate-muted: #96897B;
-
-  /* Brand accent — brushed brass */
-  --amber-brand: #C09A5B;
-  --amber-soft: rgba(192, 154, 91, 0.14);
-  --amber-line: rgba(192, 154, 91, 0.42);
-
-  /* Legacy surface aliases used by existing components */
+  /* Espresso & Brass: warm-neutral editorial system, not a brown wash */
+  --espresso-ink: #171513;
+  --espresso-deep: #1D1A17;
+  --espresso-surface: #24201C;
+  --espresso-raised: #2C2721;
+  --rail-surface: #141210;
+  --paper-mist: #F1EEE8;
+  --slate-copy: #C0B8AE;
+  --slate-muted: #958C81;
+  --amber-brand: #B9955D;
+  --amber-soft: rgba(185, 149, 93, 0.13);
+  --amber-line: rgba(185, 149, 93, 0.38);
   --ocean-abyss: var(--espresso-ink);
   --ocean-deep: var(--espresso-deep);
   --ocean-ink: var(--espresso-surface);
   --ocean-slate: var(--espresso-raised);
-
-  /* Hairlines */
-  --rule-faint: rgba(242, 237, 229, 0.07);
-  --rule-soft: rgba(242, 237, 229, 0.13);
-  --rule-strong: rgba(242, 237, 229, 0.23);
-
-  /* Semantic statuses */
-  --ok-bg: rgba(111, 151, 119, 0.14);
-  --ok-ink: #9BC5A0;
-  --ok-line: rgba(111, 151, 119, 0.34);
-
-  --err-bg: rgba(190, 94, 83, 0.14);
-  --err-ink: #E5A097;
-  --err-line: rgba(190, 94, 83, 0.34);
-
-  --muted-bg: rgba(185, 173, 160, 0.10);
-  --muted-ink: #C1B5A8;
-  --muted-line: rgba(185, 173, 160, 0.22);
-
-  /* Typography: literary headlines + clean contemporary interface */
+  --rule-faint: rgba(241, 238, 232, 0.065);
+  --rule-soft: rgba(241, 238, 232, 0.11);
+  --rule-strong: rgba(241, 238, 232, 0.19);
+  --ok-bg: rgba(111, 151, 119, 0.13);
+  --ok-ink: #A5C6A5;
+  --ok-line: rgba(111, 151, 119, 0.30);
+  --err-bg: rgba(190, 94, 83, 0.13);
+  --err-ink: #E2A097;
+  --err-line: rgba(190, 94, 83, 0.30);
+  --muted-bg: rgba(192, 184, 174, 0.08);
+  --muted-ink: #C0B8AE;
+  --muted-line: rgba(192, 184, 174, 0.18);
   --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
   --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-
   --radius-xs: 3px;
   --radius-sm: 5px;
   --radius-md: 7px;
 }
-
-*,
-*::before,
-*::after { box-sizing: border-box; }
-
-html,
-body {
-  margin: 0;
-  padding: 0;
-  min-height: 100%;
-  background: linear-gradient(165deg, var(--espresso-ink) 0%, var(--espresso-deep) 58%, #2A211A 100%);
-  background-attachment: fixed;
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; min-height: 100%;
+  background: var(--espresso-ink);
   color: var(--paper-mist);
   font-family: var(--font-sans);
-  font-size: 15px;
-  line-height: 1.62;
+  font-size: 15px; line-height: 1.62;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
-
 a { color: inherit; text-decoration: none; }
-
-button,
-input,
-select,
-textarea { font: inherit; color: inherit; }
-
+button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
-
-button:focus-visible,
-a:focus-visible,
-input:focus-visible,
-select:focus-visible {
-  outline: 2px solid var(--amber-brand);
-  outline-offset: 2px;
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 2px solid var(--amber-brand); outline-offset: 2px;
 }
-
 .hidden { display: none !important; }
-
 .editorial-heading {
-  font-family: var(--font-serif);
-  font-weight: 500;
-  letter-spacing: -0.025em;
-  margin: 0;
-  color: var(--paper-mist);
+  font-family: var(--font-serif); font-weight: 500;
+  letter-spacing: -0.025em; margin: 0; color: var(--paper-mist);
 }
-
-.muted-caption {
-  font-size: 0.82rem;
-  color: var(--slate-muted);
-}
-
+.muted-caption { font-size: 0.82rem; color: var(--slate-muted); }
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
-  }
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
-
 ::-webkit-scrollbar { width: 7px; height: 7px; }
 ::-webkit-scrollbar-track { background: var(--rail-surface); }
-::-webkit-scrollbar-thumb {
-  background: rgba(242, 237, 229, 0.16);
-  border-radius: 4px;
-}
+::-webkit-scrollbar-thumb { background: rgba(241, 238, 232, 0.16); border-radius: 4px; }
