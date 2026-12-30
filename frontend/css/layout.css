@@ -86,7 +86,7 @@
   color: var(--paper-mist);
   font-weight: 600;
   border-left-color: var(--amber-brand);
-  background: rgba(209, 138, 46, 0.08);
+  background: rgba(197, 164, 109, 0.10);
 }
 
 .nav-count {
