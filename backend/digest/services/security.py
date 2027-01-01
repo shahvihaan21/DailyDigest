@@ -42,7 +42,6 @@ def validate_outbound_url(url: str, resolve_dns: bool = True) -> str:
     if hostname in BLOCKED_HOSTNAMES or hostname.endswith(".local") or hostname.endswith(".internal"):
         raise UnsafeURLError(f"Destination host '{hostname}' is not permitted.")
 
-    # Check literal IP addresses directly
     try:
         ip_literal = ipaddress.ip_address(hostname)
         if _is_forbidden_ip(ip_literal):

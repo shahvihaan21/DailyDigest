@@ -1,4 +1,4 @@
-from backend.app.services.feed_parser import parse_feed_bytes
+from digest.services.feed_parser import parse_feed_bytes
 
 
 RSS2_SAMPLE = b"""<?xml version="1.0" encoding="UTF-8"?>
@@ -57,7 +57,6 @@ def test_parse_rss2_handles_missing_dates_and_descriptions():
     res = parse_feed_bytes(RSS2_SAMPLE, base_url="https://example.com/")
     assert res.valid is True
     assert res.feed_format == "rss"
-    # Item with missing title must be skipped
     assert len(res.entries) == 2
 
     first = res.entries[0]

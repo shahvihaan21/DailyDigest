@@ -1,6 +1,6 @@
 import pytest
 
-from backend.app.services.security import (
+from digest.services.security import (
     UnsafeURLError,
     make_word_excerpt,
     sanitize_html_to_text,

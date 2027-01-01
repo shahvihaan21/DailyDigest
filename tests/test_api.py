@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from backend.app.services.feed_collector import HttpFetchResult
-from backend.app.services.scheduler import _refresh_lock, run_refresh_cycle
+from digest.services.feed_collector import HttpFetchResult
+from digest.services.scheduler import _refresh_lock, run_refresh_cycle
 
 
 MOCK_RSS_A = b"""<?xml version="1.0" encoding="UTF-8"?>
@@ -27,37 +27,37 @@ MOCK_RSS_A = b"""<?xml version="1.0" encoding="UTF-8"?>
 """
 
 
-def test_health_categories_settings_and_source_crud(client):
-    test_client, _ = client
-
-    health = test_client.get("/api/health")
+def test_health_categories_settings_and_source_crud(api_client):
+    health = api_client.get("/api/health")
     assert health.status_code == 200
     assert health.json()["status"] == "ok"
 
-    cats = test_client.get("/api/categories")
+    cats = api_client.get("/api/categories")
     assert cats.status_code == 200
     assert len(cats.json()) == 2
 
-    # Create source with blocked SSRF URL must fail 400
-    bad_src = test_client.post(
+    # SSRF URL must fail 400
+    bad_src = api_client.post(
         "/api/sources",
-        json={
+        data={
             "name": "Local Exploit",
             "category_id": "technology-ai",
             "feed_url": "http://127.0.0.1:9000/secret.xml",
         },
+        format="json",
     )
     assert bad_src.status_code == 400
 
     # Create valid source (starts unverified & disabled)
-    created = test_client.post(
+    created = api_client.post(
         "/api/sources",
-        json={
+        data={
             "name": "Public Example Feed",
             "category_id": "business-economy",
             "homepage_url": "https://8.8.8.8/",
             "feed_url": "https://8.8.8.8/rss.xml",
         },
+        format="json",
     )
     assert created.status_code == 201
     src_data = created.json()
@@ -65,27 +65,30 @@ def test_health_categories_settings_and_source_crud(client):
     assert src_data["enabled"] is False
 
     # Edit source
-    edited = test_client.put(f"/api/sources/{src_data['id']}", json={"name": "Renamed Feed"})
+    edited = api_client.put(
+        f"/api/sources/{src_data['id']}",
+        data={"name": "Renamed Feed"},
+        format="json",
+    )
     assert edited.status_code == 200
     assert edited.json()["name"] == "Renamed Feed"
 
     # Settings update
-    updated_settings = test_client.put(
+    updated_settings = api_client.put(
         "/api/settings",
-        json={"user_name": "Vihaan", "refresh_interval_minutes": 45, "date_format": "both"},
+        data={"user_name": "Vihaan", "refresh_interval_minutes": 45, "date_format": "both"},
+        format="json",
     )
     assert updated_settings.status_code == 200
     assert updated_settings.json()["user_name"] == "Vihaan"
     assert updated_settings.json()["refresh_interval_minutes"] == 45
 
     # Delete source
-    deleted = test_client.delete(f"/api/sources/{src_data['id']}")
+    deleted = api_client.delete(f"/api/sources/{src_data['id']}")
     assert deleted.status_code == 204
 
 
-def test_feed_verification_refresh_search_and_bookmark_persistence(client, monkeypatch):
-    test_client, _ = client
-
+def test_feed_verification_refresh_search_and_bookmark_persistence(api_client, monkeypatch):
     def fake_safe_fetch(url, **kwargs):
         if "broken.example.com" in url:
             return HttpFetchResult(
@@ -113,74 +116,72 @@ def test_feed_verification_refresh_search_and_bookmark_persistence(client, monke
             error=None,
         )
 
-    import backend.app.services.feed_collector as collector_mod
+    import digest.services.feed_collector as collector_mod
+    import digest.views as views_mod
 
     monkeypatch.setattr(collector_mod, "safe_fetch_url", fake_safe_fetch)
-    # Bypass DNS lookup on test fixture creation
-    import backend.app.api.routes as routes_mod
-
-    monkeypatch.setattr(routes_mod, "validate_outbound_url", lambda u, resolve_dns=True: u)
+    monkeypatch.setattr(views_mod, "validate_outbound_url", lambda u, resolve_dns=True: u)
 
     # Test existing fixture source
-    test_res = test_client.post("/api/sources/sample-tech/test")
+    test_res = api_client.post("/api/sources/sample-tech/test")
     assert test_res.status_code == 200
     assert test_res.json()["ok"] is True
     assert test_res.json()["article_count"] == 2
 
     # Enable verified source
-    enable_res = test_client.put("/api/sources/sample-tech", json={"enabled": True})
+    enable_res = api_client.put("/api/sources/sample-tech", data={"enabled": True}, format="json")
     assert enable_res.status_code == 200
     assert enable_res.json()["status"] == "active"
 
-    # Add a failing source too — must not crash refresh of working source
-    broken_created = test_client.post(
+    # Failing source cannot be enabled
+    broken_created = api_client.post(
         "/api/sources",
-        json={
+        data={
             "name": "Broken Publisher",
             "category_id": "business-economy",
             "feed_url": "https://broken.example.com/feed.xml",
         },
+        format="json",
     ).json()
-    # Force-enable in DB via test failure check: enabling unverified failing feed returns 400
-    bad_enable = test_client.put(f"/api/sources/{broken_created['id']}", json={"enabled": True})
+    bad_enable = api_client.put(f"/api/sources/{broken_created['id']}", data={"enabled": True}, format="json")
     assert bad_enable.status_code == 400
 
     # Manual refresh collects 2 articles
-    refresh_res = test_client.post("/api/refresh")
+    refresh_res = api_client.post("/api/refresh")
     assert refresh_res.status_code == 200
     assert refresh_res.json()["articles_added"] == 2
 
-    # Verify articles sorted newest first & search works across title/description/publisher
-    articles = test_client.get("/api/articles?sort=newest").json()
+    # Verify articles sorted newest first & search works
+    articles = api_client.get("/api/articles?sort=newest").json()
     assert articles["total"] == 2
     assert articles["items"][0]["title"] == "Quantum Processor Milestone Announced"
 
-    search_hit = test_client.get("/api/articles/search?q=superconducting").json()
+    search_hit = api_client.get("/api/articles/search?q=superconducting").json()
     assert search_hit["total"] == 1
     article_id = search_hit["items"][0]["id"]
 
     # Bookmark article
-    bm_res = test_client.post("/api/bookmarks", json={"article_id": article_id})
+    bm_res = api_client.post("/api/bookmarks", data={"article_id": article_id}, format="json")
     assert bm_res.status_code == 201
     bm_id = bm_res.json()["id"]
 
-    # Delete source (and its live articles) -> saved article snapshot MUST remain preserved
-    assert test_client.delete("/api/sources/sample-tech").status_code == 204
-    saved_list = test_client.get("/api/bookmarks").json()
+    # Delete source -> saved article snapshot remains preserved
+    assert api_client.delete("/api/sources/sample-tech").status_code == 204
+    saved_list = api_client.get("/api/bookmarks").json()
     assert len(saved_list) == 1
     assert saved_list[0]["id"] == bm_id
     assert saved_list[0]["title"] == "Quantum Processor Milestone Announced"
 
     # Clean up bookmark
-    assert test_client.delete(f"/api/bookmarks/{bm_id}").status_code == 204
-    assert test_client.get("/api/bookmarks").json() == []
+    assert api_client.delete(f"/api/bookmarks/{bm_id}").status_code == 204
+    assert api_client.get("/api/bookmarks").json() == []
 
 
-def test_overlapping_refresh_prevented(test_db):
+def test_overlapping_refresh_prevented(django_db):
     _refresh_lock.acquire()
     try:
         res = run_refresh_cycle(trigger="manual")
-        assert res.status == "already_running"
+        assert res["status"] == "already_running"
     finally:
         _refresh_lock.release()
 

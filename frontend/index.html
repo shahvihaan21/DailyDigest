@@ -8,13 +8,6 @@
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
-    rel="stylesheet" />
-  <link rel="stylesheet" href="/css/base.css?v=6" />
-  <link rel="stylesheet" href="/css/layout.css?v=6" />
-  <link rel="stylesheet" href="/css/components.css?v=6" />
-  <link rel="stylesheet" href="/css/responsive.css?v=6" />
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/css/base.css?v=7" />
   <link rel="stylesheet" href="/css/layout.css?v=7" />
@@ -26,8 +19,6 @@
   <!-- Opening Loading Animation Overlay (plays Opening Animation.mp4 on load/refresh) -->
   <div id="splash-overlay" class="splash-overlay hidden" role="dialog" aria-label="Daily Digest Loading">
     <div class="splash-stage">
-      <video id="splash-video" class="splash-video" src="/assets/opening-animation.mp4" autoplay muted playsinline
-        preload="auto"></video>
       <video
         id="splash-video"
         class="splash-video"
@@ -41,19 +32,13 @@
   </div>
 
   <!-- First-Launch Name Onboarding Modal -->
-  <div id="onboarding-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true"
-    aria-labelledby="onboarding-title">
   <div id="onboarding-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
     <div class="modal-card modal-card--compact">
       <div class="modal-header">
         <h2 id="onboarding-title" class="editorial-heading">Welcome to Daily Digest</h2>
       </div>
-      <p class="modal-subtitle">Enter your name to personalize your reading dashboard and profile badge.</p>
       <p class="modal-subtitle">Enter your name to personalize your morning greeting and profile badge.</p>
       <form id="onboarding-form" class="stack-form">
-        <label class="field-label" for="onboarding-name-input">Your Name</label>
-        <input id="onboarding-name-input" type="text" class="text-input" maxlength="80" placeholder="e.g. Vihaan"
-          autocomplete="name" required />
         <label class="field-label" for="onboarding-name-input">Your name</label>
         <input
           id="onboarding-name-input"
@@ -66,7 +51,6 @@
         />
         <div class="modal-actions">
           <button type="button" id="onboarding-skip-btn" class="btn btn-secondary">Continue as Reader</button>
-          <button type="submit" class="btn btn-primary">Save Name</button>
           <button type="submit" class="btn btn-primary">Save name</button>
         </div>
       </form>
@@ -74,12 +58,9 @@
   </div>
 
   <!-- Add / Edit Source Modal -->
-  <div id="source-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true"
-    aria-labelledby="source-modal-title">
   <div id="source-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="source-modal-title">
     <div class="modal-card">
       <div class="modal-header">
-        <h2 id="source-modal-title" class="editorial-heading">Add News Source</h2>
         <h2 id="source-modal-title" class="editorial-heading">Add news source</h2>
         <button type="button" id="source-modal-close" class="icon-btn" aria-label="Close modal">Close</button>
       </div>
@@ -87,9 +68,6 @@
         <input type="hidden" id="source-form-id" />
         <div class="form-grid">
           <div class="form-group">
-            <label class="field-label" for="source-name">Publisher / Feed Name</label>
-            <input id="source-name" type="text" class="text-input" required maxlength="160"
-              placeholder="e.g. Ars Technica" />
             <label class="field-label" for="source-name">Publication name</label>
             <input id="source-name" type="text" class="text-input" required maxlength="160" placeholder="e.g. Ars Technica" />
           </div>
@@ -99,35 +77,24 @@
           </div>
         </div>
         <div class="form-group">
-          <label class="field-label" for="source-feed-url">RSS / Atom Feed URL</label>
-          <input id="source-feed-url" type="url" class="text-input" maxlength="1000"
-            placeholder="https://example.com/feed.xml" />
           <label class="field-label" for="source-feed-url">RSS or Atom feed URL</label>
           <input id="source-feed-url" type="url" class="text-input" maxlength="1000" placeholder="https://example.com/feed.xml" />
         </div>
         <div class="form-group">
-          <label class="field-label" for="source-homepage-url">Publisher Homepage URL</label>
-          <input id="source-homepage-url" type="url" class="text-input" maxlength="500"
-            placeholder="https://example.com/" />
           <label class="field-label" for="source-homepage-url">Website URL</label>
           <input id="source-homepage-url" type="url" class="text-input" maxlength="500" placeholder="https://example.com/" />
         </div>
         <div class="form-grid">
           <div class="form-group">
-            <label class="field-label" for="source-type">Source Classification</label>
             <label class="field-label" for="source-type">Source type</label>
             <select id="source-type" class="select-input">
               <option value="editorial">Editorial</option>
-              <option value="official">Official Announcement</option>
-              <option value="research">Research / Academic</option>
-              <option value="discovery">Discovery / Community</option>
               <option value="official">Official announcement</option>
               <option value="research">Research</option>
               <option value="discovery">Discovery</option>
             </select>
           </div>
           <div class="form-group">
-            <label class="field-label" for="source-feed-type">Feed Format</label>
             <label class="field-label" for="source-feed-type">Feed format</label>
             <select id="source-feed-type" class="select-input">
               <option value="rss">RSS</option>
@@ -141,22 +108,17 @@
             <input id="source-language" type="text" class="text-input" maxlength="16" value="en" />
           </div>
           <div class="form-group">
-            <label class="field-label" for="source-country">Country Code</label>
-            <input id="source-country" type="text" class="text-input" maxlength="16" placeholder="IN, US, GB..." />
             <label class="field-label" for="source-country">Country code</label>
             <input id="source-country" type="text" class="text-input" maxlength="16" placeholder="IN, US, GB" />
           </div>
         </div>
         <div class="form-group">
           <label class="field-label" for="source-notes">Notes</label>
-          <input id="source-notes" type="text" class="text-input" maxlength="1000"
-            placeholder="Coverage or paywall notes" />
           <input id="source-notes" type="text" class="text-input" maxlength="1000" placeholder="Coverage or subscription notes" />
         </div>
         <div id="source-form-feedback" class="inline-feedback hidden"></div>
         <div class="modal-actions">
           <button type="button" id="source-form-cancel" class="btn btn-secondary">Cancel</button>
-          <button type="submit" class="btn btn-primary" id="source-form-submit">Save Source</button>
           <button type="submit" class="btn btn-primary" id="source-form-submit">Save source</button>
         </div>
       </form>
@@ -165,10 +127,8 @@
 
   <!-- App Shell -->
   <div class="app-shell">
-    <!-- Mobile Drawer Backdrop -->
     <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
 
-    <!-- Left Navigation Sidebar -->
     <!-- Left Navigation Rail -->
     <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
       <div class="sidebar-brand">
@@ -179,38 +139,29 @@
 
       <nav class="sidebar-nav">
         <div class="nav-group">
-          <span class="nav-group-label">Edition</span>
           <button type="button" class="nav-item active" data-view="home">
-            <span class="nav-dot" aria-hidden="true"></span>
             <span>Home</span>
           </button>
         </div>
 
         <div class="nav-group">
-          <span class="nav-group-label">Categories</span>
           <span class="nav-group-label">Sections</span>
           <button type="button" class="nav-item" data-view="category" data-category="business-economy">
-            <span class="nav-dot" aria-hidden="true"></span>
             <span>Business &amp; Economy</span>
           </button>
           <button type="button" class="nav-item" data-view="category" data-category="finance-investing">
-            <span class="nav-dot" aria-hidden="true"></span>
             <span>Finance &amp; Investing</span>
           </button>
           <button type="button" class="nav-item" data-view="category" data-category="technology-ai">
-            <span class="nav-dot" aria-hidden="true"></span>
             <span>Technology &amp; AI</span>
           </button>
           <button type="button" class="nav-item" data-view="category" data-category="india">
-            <span class="nav-dot" aria-hidden="true"></span>
             <span>India</span>
           </button>
           <button type="button" class="nav-item" data-view="category" data-category="world-geopolitics">
-            <span class="nav-dot" aria-hidden="true"></span>
             <span>World &amp; Geopolitics</span>
           </button>
           <button type="button" class="nav-item" data-view="category" data-category="science-research">
-            <span class="nav-dot" aria-hidden="true"></span>
             <span>Science &amp; Research</span>
           </button>
         </div>
@@ -218,7 +169,6 @@
         <div class="nav-group">
           <span class="nav-group-label">Library</span>
           <button type="button" class="nav-item" data-view="saved">
-            <span class="nav-dot" aria-hidden="true"></span>
             <span>Saved Articles</span>
             <span id="nav-saved-count" class="nav-count">0</span>
           </button>
@@ -227,8 +177,6 @@
 
       <div class="sidebar-footer">
         <div class="sidebar-health" id="sidebar-health-summary">
-          <span class="status-pill status-active">Sync ready</span>
-          <span id="sidebar-last-sync" class="muted-caption">Checking feeds...</span>
           <span class="muted-caption">Checking feeds...</span>
         </div>
       </div>
@@ -236,34 +184,25 @@
 
     <!-- Main Workspace -->
     <div class="main-column">
-      <!-- Clean Top Bar (Date on left; Refresh + Profile Avatar on right) -->
       <header class="topbar">
         <div class="topbar-left">
           <button type="button" id="mobile-menu-btn" class="mobile-menu-btn" aria-label="Open navigation menu">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"
-              aria-hidden="true">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
               <line x1="4" y1="6" x2="20" y2="6" />
               <line x1="4" y1="12" x2="20" y2="12" />
               <line x1="4" y1="18" x2="20" y2="18" />
             </svg>
           </button>
-          <div class="topbar-meta">
-            <span id="current-date-label" class="topbar-date"></span>
-          </div>
           <span id="current-date-label" class="topbar-date"></span>
         </div>
 
         <div class="topbar-actions">
-          <button type="button" id="manual-refresh-btn" class="btn btn-outline btn-sm" title="Refresh all active feeds">
           <button type="button" id="manual-refresh-btn" class="btn btn-outline btn-sm" title="Refresh active feeds">
             <span id="refresh-dot" class="refresh-dot" aria-hidden="true"></span>
             <span id="refresh-btn-label">Refresh</span>
           </button>
 
           <div class="profile-menu-wrapper">
-            <button type="button" id="profile-avatar-btn" class="profile-avatar-btn" aria-haspopup="true"
-              aria-expanded="false" aria-label="Open profile menu" title="Profile, Saved, Sources &amp; Settings">
             <button
               type="button"
               id="profile-avatar-btn"
@@ -277,21 +216,14 @@
             </button>
             <div id="profile-panel" class="profile-panel hidden" role="menu">
               <div class="profile-panel-header">
-                <span class="profile-panel-label">Signed in locally as</span>
                 <span class="profile-panel-label">Reader profile</span>
                 <strong id="profile-panel-name">Reader</strong>
               </div>
-              <button type="button" class="profile-panel-item" data-panel-action="profile"
-                role="menuitem">Profile</button>
               <button type="button" class="profile-panel-item" data-panel-action="profile" role="menuitem">Profile</button>
               <button type="button" class="profile-panel-item" data-panel-action="saved" role="menuitem">
                 <span>Saved</span>
                 <span id="panel-saved-count" class="panel-badge">0</span>
               </button>
-              <button type="button" class="profile-panel-item" data-panel-action="sources"
-                role="menuitem">Sources</button>
-              <button type="button" class="profile-panel-item" data-panel-action="settings"
-                role="menuitem">Settings</button>
               <button type="button" class="profile-panel-item" data-panel-action="sources" role="menuitem">Sources</button>
               <button type="button" class="profile-panel-item" data-panel-action="settings" role="menuitem">Settings</button>
             </div>
@@ -299,18 +231,12 @@
         </div>
       </header>
 
-      <!-- Global Feedback Banner -->
       <div id="status-banner" class="status-banner hidden" role="status" aria-live="polite"></div>
 
-      <!-- Main Dynamic View Container -->
-      <main id="main-content" class="main-content" tabindex="-1">
-        <!-- Populated dynamically by js/app.js -->
-      </main>
       <main id="main-content" class="main-content" tabindex="-1"></main>
     </div>
   </div>
 
-  <script type="module" src="/js/app.js?v=6"></script>
   <script type="module" src="/js/app.js?v=7"></script>
 </body>
 

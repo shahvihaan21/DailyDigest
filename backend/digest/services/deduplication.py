@@ -1,10 +1,8 @@
 import re
 from datetime import datetime, timedelta, timezone
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
-from sqlalchemy import select
-from sqlalchemy.orm import Session
 
-from backend.app.models.models import Article
+from digest.models import Article
 
 
 TRACKING_QUERY_PARAMS = {
@@ -62,7 +60,6 @@ def normalize_title(title: str) -> str:
 
 
 def find_existing_article(
-    db: Session,
     *,
     source_id: str,
     guid: str | None,
@@ -72,35 +69,27 @@ def find_existing_article(
 ) -> Article | None:
     """
     Detect duplicate articles using:
-    1. Feed GUID (same source, or globally when GUID is a non-trivial identifier)
+    1. Feed GUID (same source, or globally when GUID is non-trivial)
     2. Canonical URL
-    3. Normalized title fallback (for substantial titles published within 48h to avoid collapsing distinct news)
+    3. Normalized title fallback (for substantial titles published within 48h)
     """
     if guid:
-        existing_same_source = db.execute(
-            select(Article).where(Article.source_id == source_id, Article.guid == guid)
-        ).scalar_one_or_none()
-        if existing_same_source:
-            return existing_same_source
+        existing_same = Article.objects.filter(source_id=source_id, guid=guid).first()
+        if existing_same:
+            return existing_same
 
         if len(guid) >= 12:
-            existing_global_guid = db.execute(
-                select(Article).where(Article.guid == guid)
-            ).scalar_one_or_none()
-            if existing_global_guid:
-                return existing_global_guid
+            existing_global = Article.objects.filter(guid=guid).first()
+            if existing_global:
+                return existing_global
 
     if canonical_url:
-        existing_by_url = db.execute(
-            select(Article).where(Article.canonical_url == canonical_url)
-        ).scalar_one_or_none()
-        if existing_by_url:
-            return existing_by_url
+        existing_url = Article.objects.filter(canonical_url=canonical_url).first()
+        if existing_url:
+            return existing_url
 
     if normalized_title and len(normalized_title) >= 24:
-        candidates = db.execute(
-            select(Article).where(Article.normalized_title == normalized_title)
-        ).scalars().all()
+        candidates = Article.objects.filter(normalized_title=normalized_title)
         for candidate in candidates:
             if candidate.source_id == source_id:
                 return candidate

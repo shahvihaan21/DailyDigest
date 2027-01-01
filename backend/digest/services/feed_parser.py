@@ -5,8 +5,8 @@ from urllib.parse import urljoin
 
 import feedparser
 
-from backend.app.services.deduplication import canonicalize_url, normalize_title
-from backend.app.services.security import make_word_excerpt, sanitize_html_to_text
+from digest.services.deduplication import canonicalize_url, normalize_title
+from digest.services.security import make_word_excerpt, sanitize_html_to_text
 
 
 @dataclass
@@ -43,7 +43,6 @@ def _parse_datetime(entry: dict) -> datetime | None:
 
 
 def _extract_description(entry: dict) -> str | None:
-    # Prefer summary/description; fall back to short content[0] only if feed omits summary
     raw_summary = entry.get("summary") or entry.get("description")
     if raw_summary:
         cleaned = sanitize_html_to_text(raw_summary)
@@ -80,7 +79,6 @@ def parse_feed_bytes(content: bytes, base_url: str = "", max_items: int = 40) ->
     feed_format = _detect_format(getattr(parsed, "version", None))
     raw_entries = getattr(parsed, "entries", []) or []
 
-    # Reject malformed XML that failed to produce any usable entries
     if getattr(parsed, "bozo", False) and not raw_entries:
         exc = getattr(parsed, "bozo_exception", None)
         return ParsedFeedResult(
@@ -114,7 +112,6 @@ def parse_feed_bytes(content: bytes, base_url: str = "", max_items: int = 40) ->
         if raw_link and base_url:
             raw_link = urljoin(base_url, raw_link)
 
-        # Skip entries missing essential headline or valid HTTP(S) URL
         if not raw_title or not raw_link:
             continue
         if not raw_link.lower().startswith(("http://", "https://")):

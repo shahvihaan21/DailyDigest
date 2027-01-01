@@ -3,18 +3,17 @@ from datetime import datetime, timezone
 from urllib.parse import urljoin
 
 import httpx
-from sqlalchemy.orm import Session
+from django.conf import settings
+from django.db import transaction
 
-from backend.app.config import get_settings
-from backend.app.models.models import Article, ArticleSource, Source
-from backend.app.schemas.schemas import SourceTestResponse
-from backend.app.services.deduplication import find_existing_article
-from backend.app.services.feed_parser import ParsedFeedResult, parse_feed_bytes
-from backend.app.services.security import UnsafeURLError, validate_outbound_url
+from digest.models import Article, ArticleSource, Source
+from digest.services.deduplication import find_existing_article
+from digest.services.feed_parser import ParsedFeedResult, parse_feed_bytes
+from digest.services.security import UnsafeURLError, validate_outbound_url
 
 
 MAX_REDIRECTS = 5
-MAX_FEED_BYTES = 5 * 1024 * 1024  # 5 MB safety cap
+MAX_FEED_BYTES = 5 * 1024 * 1024
 
 
 @dataclass
@@ -39,8 +38,7 @@ def safe_fetch_url(
     timeout_seconds: int | None = None,
 ) -> HttpFetchResult:
     """Fetch a feed URL safely with SSRF checks on the initial URL and every redirect hop."""
-    settings = get_settings()
-    timeout = timeout_seconds or settings.feed_request_timeout_seconds
+    timeout = timeout_seconds or settings.FEED_REQUEST_TIMEOUT_SECONDS
 
     try:
         current_url = validate_outbound_url(url, resolve_dns=True)
@@ -59,7 +57,7 @@ def safe_fetch_url(
         )
 
     headers = {
-        "User-Agent": settings.user_agent,
+        "User-Agent": settings.FEED_USER_AGENT,
         "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.1",
     }
     if etag:
@@ -105,7 +103,6 @@ def safe_fetch_url(
                             error=f"Unsafe redirect blocked: {exc}",
                         )
                     redirected = True
-                    # Drop conditional headers if redirected across hosts
                     headers.pop("If-None-Match", None)
                     headers.pop("If-Modified-Since", None)
                     continue
@@ -192,7 +189,7 @@ def safe_fetch_url(
         )
 
 
-def verify_and_test_source(db: Session, source: Source) -> SourceTestResponse:
+def verify_and_test_source(source: Source) -> dict:
     """Verify a feed endpoint thoroughly and update the source's verification/health fields."""
     now = datetime.now(timezone.utc)
     if not source.feed_url or not source.feed_url.strip():
@@ -200,13 +197,23 @@ def verify_and_test_source(db: Session, source: Source) -> SourceTestResponse:
         source.status = "unverified"
         source.enabled = False
         source.last_error = "No RSS/Atom feed URL configured."
-        db.commit()
-        return SourceTestResponse(
-            source_id=source.id,
-            ok=False,
-            status="unverified",
-            diagnostic="No RSS/Atom feed URL configured.",
-        )
+        source.save()
+        return {
+            "source_id": source.id,
+            "ok": False,
+            "status": "unverified",
+            "http_status": None,
+            "content_type": None,
+            "final_url": None,
+            "redirected": False,
+            "feed_format": None,
+            "article_count": 0,
+            "has_titles": False,
+            "has_urls": False,
+            "has_dates": False,
+            "most_recent_published_at": None,
+            "diagnostic": "No RSS/Atom feed URL configured.",
+        }
 
     fetch = safe_fetch_url(source.feed_url)
     source.last_verified_at = now
@@ -215,33 +222,45 @@ def verify_and_test_source(db: Session, source: Source) -> SourceTestResponse:
     if not fetch.ok:
         source.status = "error"
         source.last_error = fetch.error or "Feed request failed."
-        db.commit()
-        return SourceTestResponse(
-            source_id=source.id,
-            ok=False,
-            status="error",
-            http_status=fetch.status_code,
-            content_type=fetch.content_type,
-            final_url=fetch.final_url,
-            redirected=fetch.redirected,
-            diagnostic=source.last_error,
-        )
+        source.save()
+        return {
+            "source_id": source.id,
+            "ok": False,
+            "status": "error",
+            "http_status": fetch.status_code,
+            "content_type": fetch.content_type,
+            "final_url": fetch.final_url,
+            "redirected": fetch.redirected,
+            "feed_format": None,
+            "article_count": 0,
+            "has_titles": False,
+            "has_urls": False,
+            "has_dates": False,
+            "most_recent_published_at": None,
+            "diagnostic": source.last_error,
+        }
 
     parsed: ParsedFeedResult = parse_feed_bytes(fetch.body, base_url=fetch.final_url)
     if not parsed.valid:
         source.status = "error"
         source.last_error = parsed.error or "Invalid RSS/Atom feed."
-        db.commit()
-        return SourceTestResponse(
-            source_id=source.id,
-            ok=False,
-            status="error",
-            http_status=fetch.status_code,
-            content_type=fetch.content_type,
-            final_url=fetch.final_url,
-            redirected=fetch.redirected,
-            diagnostic=source.last_error,
-        )
+        source.save()
+        return {
+            "source_id": source.id,
+            "ok": False,
+            "status": "error",
+            "http_status": fetch.status_code,
+            "content_type": fetch.content_type,
+            "final_url": fetch.final_url,
+            "redirected": fetch.redirected,
+            "feed_format": None,
+            "article_count": 0,
+            "has_titles": False,
+            "has_urls": False,
+            "has_dates": False,
+            "most_recent_published_at": None,
+            "diagnostic": source.last_error,
+        }
 
     entries = parsed.entries
     article_count = len(entries)
@@ -254,57 +273,57 @@ def verify_and_test_source(db: Session, source: Source) -> SourceTestResponse:
     if article_count == 0:
         source.status = "error"
         source.last_error = "Feed parsed successfully but returned 0 valid articles."
-        db.commit()
-        return SourceTestResponse(
-            source_id=source.id,
-            ok=False,
-            status="error",
-            http_status=fetch.status_code,
-            content_type=fetch.content_type,
-            final_url=fetch.final_url,
-            redirected=fetch.redirected,
-            feed_format=parsed.feed_format,
-            article_count=0,
-            has_titles=False,
-            has_urls=False,
-            has_dates=False,
-            diagnostic=source.last_error,
-        )
+        source.save()
+        return {
+            "source_id": source.id,
+            "ok": False,
+            "status": "error",
+            "http_status": fetch.status_code,
+            "content_type": fetch.content_type,
+            "final_url": fetch.final_url,
+            "redirected": fetch.redirected,
+            "feed_format": parsed.feed_format,
+            "article_count": 0,
+            "has_titles": False,
+            "has_urls": False,
+            "has_dates": False,
+            "most_recent_published_at": None,
+            "diagnostic": source.last_error,
+        }
 
     if parsed.feed_format:
         source.feed_type = parsed.feed_format
     source.status = "active" if source.enabled else "disabled"
     source.last_error = None
-    db.commit()
+    source.save()
 
-    return SourceTestResponse(
-        source_id=source.id,
-        ok=True,
-        status=source.status,
-        http_status=fetch.status_code,
-        content_type=fetch.content_type,
-        final_url=fetch.final_url,
-        redirected=fetch.redirected,
-        feed_format=parsed.feed_format,
-        article_count=article_count,
-        has_titles=has_titles,
-        has_urls=has_urls,
-        has_dates=has_dates,
-        most_recent_published_at=most_recent,
-        diagnostic=f"Verified {parsed.feed_format.upper()} feed with {article_count} articles.",
-    )
+    return {
+        "source_id": source.id,
+        "ok": True,
+        "status": source.status,
+        "http_status": fetch.status_code,
+        "content_type": fetch.content_type,
+        "final_url": fetch.final_url,
+        "redirected": fetch.redirected,
+        "feed_format": parsed.feed_format,
+        "article_count": article_count,
+        "has_titles": has_titles,
+        "has_urls": has_urls,
+        "has_dates": has_dates,
+        "most_recent_published_at": most_recent.isoformat() if most_recent else None,
+        "diagnostic": f"Verified {parsed.feed_format.upper()} feed with {article_count} articles.",
+    }
 
 
-def fetch_and_ingest_source(db: Session, source: Source) -> tuple[int, str | None]:
+def fetch_and_ingest_source(source: Source) -> tuple[int, str | None]:
     """Fetch, parse, deduplicate, and persist articles for a single enabled source."""
-    settings = get_settings()
     now = datetime.now(timezone.utc)
     source.last_fetched_at = now
 
     if not source.feed_url or not source.feed_url.strip():
         source.status = "unverified"
         source.last_error = "No RSS/Atom feed URL configured."
-        db.commit()
+        source.save()
         return 0, source.last_error
 
     fetch = safe_fetch_url(
@@ -317,71 +336,74 @@ def fetch_and_ingest_source(db: Session, source: Source) -> tuple[int, str | Non
     if not fetch.ok:
         source.status = "error"
         source.last_error = fetch.error or "Fetch failed."
-        db.commit()
+        source.save()
         return 0, source.last_error
 
     if fetch.not_modified:
         source.status = "active"
         source.last_successful_fetch_at = now
         source.last_error = None
-        db.commit()
+        source.save()
         return 0, None
 
     parsed = parse_feed_bytes(
         fetch.body,
         base_url=fetch.final_url,
-        max_items=settings.feed_max_items_per_source,
+        max_items=settings.FEED_MAX_ITEMS_PER_SOURCE,
     )
     if not parsed.valid:
         source.status = "error"
         source.last_error = parsed.error or "Invalid feed payload."
-        db.commit()
+        source.save()
         return 0, source.last_error
 
     added_count = 0
-    for entry in parsed.entries:
-        existing = find_existing_article(
-            db,
-            source_id=source.id,
-            guid=entry.guid,
-            canonical_url=entry.canonical_url,
-            normalized_title=entry.normalized_title,
-            published_at=entry.published_at,
-        )
-        if existing:
-            # Preserve multi-feed attribution without duplicating the article
-            has_assoc = any(assoc.source_id == source.id for assoc in existing.source_associations)
-            if not has_assoc:
-                db.add(ArticleSource(article_id=existing.id, source_id=source.id, discovered_at=now))
-            continue
+    with transaction.atomic():
+        for entry in parsed.entries:
+            existing = find_existing_article(
+                source_id=source.id,
+                guid=entry.guid,
+                canonical_url=entry.canonical_url,
+                normalized_title=entry.normalized_title,
+                published_at=entry.published_at,
+            )
+            if existing:
+                ArticleSource.objects.get_or_create(
+                    article=existing,
+                    source=source,
+                    defaults={"discovered_at": now},
+                )
+                continue
 
-        article = Article(
-            source_id=source.id,
-            category_id=source.category_id,
-            title=entry.title,
-            normalized_title=entry.normalized_title,
-            original_url=entry.original_url,
-            canonical_url=entry.canonical_url,
-            description=entry.description,
-            excerpt=entry.excerpt,
-            guid=entry.guid,
-            publisher_name=source.name,
-            published_at=entry.published_at,
-            fetched_at=now,
-        )
-        db.add(article)
-        db.flush()
-        db.add(ArticleSource(article_id=article.id, source_id=source.id, discovered_at=now))
-        added_count += 1
+            article = Article.objects.create(
+                source=source,
+                category=source.category,
+                title=entry.title,
+                normalized_title=entry.normalized_title,
+                original_url=entry.original_url,
+                canonical_url=entry.canonical_url,
+                description=entry.description,
+                excerpt=entry.excerpt,
+                guid=entry.guid,
+                publisher_name=source.name,
+                published_at=entry.published_at,
+                fetched_at=now,
+            )
+            ArticleSource.objects.get_or_create(
+                article=article,
+                source=source,
+                defaults={"discovered_at": now},
+            )
+            added_count += 1
 
-    if parsed.feed_format:
-        source.feed_type = parsed.feed_format
-    source.etag = fetch.etag
-    source.last_modified = fetch.last_modified
-    source.last_successful_fetch_at = now
-    source.last_verified_at = now
-    source.status = "active"
-    source.last_error = None
-    db.commit()
+        if parsed.feed_format:
+            source.feed_type = parsed.feed_format
+        source.etag = fetch.etag
+        source.last_modified = fetch.last_modified
+        source.last_successful_fetch_at = now
+        source.last_verified_at = now
+        source.status = "active"
+        source.last_error = None
+        source.save()
 
     return added_count, None
